@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PadMap Emergency System</title>
+</head>
+<body>
+
+<h2>PadMap Emergency Demo</h2>
+
+<button onclick="createUser()">Create User</button>
+<p id="userInfo"></p>
+
+<hr>
+
+<button onclick="updateLocation()">Update My Location</button>
+<p id="locationStatus"></p>
+
+<hr>
+
+<button onclick="requestEmergency()">Request Emergency</button>
+<p id="requestResult"></p>
+
+<hr>
+
+<button onclick="acceptRequest()">Accept Request (Helper)</button>
+<p id="acceptResult"></p>
+
+<script>
+
+let currentUserId = null;
+let currentRequestId = null;
+
+// 1. Create user
+async function createUser() {
+    const name = prompt("Enter your name:");
+    
+    const response = await fetch("/create-user", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ name: name })
+    });
+
+    const data = await response.json();
+    currentUserId = data.id;
+
+    document.getElementById("userInfo").innerText =
+        "User created with ID: " + currentUserId;
+}
+
+// 2. Update location
+async function updateLocation() {
+    navigator.geolocation.getCurrentPosition(async function(position) {
+
+        const response = await fetch(`/update-location/${currentUserId}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude
+            })
+        });
+
+        const data = await response.json();
+        document.getElementById("locationStatus").innerText = data.message;
+    });
+}
+
+// 3. Request emergency
+async function requestEmergency() {
+    navigator.geolocation.getCurrentPosition(async function(position) {
+
+        const response = await fetch("/request-emergency", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                requester_id: currentUserId,
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude
+            })
+        });
+
+        const data = await response.json();
+        currentRequestId = data.request_id;
+
+        document.getElementById("requestResult").innerText =
+            "Nearby helpers found: " + data.nearby_helpers.length;
+    });
+}
+
+// 4. Accept request
+async function acceptRequest() {
+    const helperId = currentUserId;
+
+    const response = await fetch(`/accept-request/${currentRequestId}/${helperId}`, {
+        method: "POST"
+    });
+
+    const data = await response.json();
+    document.getElementById("acceptResult").innerText = data.message;
+}
+
+</script>
+
+</body>
+</html>
